@@ -1,0 +1,158 @@
+{
+  "epsilon": 0.15,
+  "f1_test": 0.9989334925984387,
+  "asr_sans_defense": 0.935,
+  "requetes_moyennes": 65.196,
+  "scenarios": {
+    "Sans attaque": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "Attaque, sans défense": {
+      "accuracy": 0.5325,
+      "precision": 1.0,
+      "recall": 0.065,
+      "f1": 0.12206572769953052,
+      "fpr": 0.0
+    },
+    "Attaque + filtre des voisins": {
+      "accuracy": 0.995,
+      "precision": 1.0,
+      "recall": 0.99,
+      "f1": 0.9949748743718593,
+      "fpr": 0.0
+    },
+    "Attaque + modèle durci": {
+      "accuracy": 0.979,
+      "precision": 1.0,
+      "recall": 0.958,
+      "f1": 0.9785495403472931,
+      "fpr": 0.0
+    },
+    "Attaque + les deux défenses": {
+      "accuracy": 0.9845,
+      "precision": 1.0,
+      "recall": 0.969,
+      "f1": 0.9842559674961909,
+      "fpr": 0.0
+    }
+  },
+  "temps_ms_1000": {
+    "modele_seul": 55.892527999958475,
+    "avec_filtre": 761.8135139999822
+  },
+  "exemple": {
+    "p_avant": 1.0,
+    "p_apres": 0.49333333333333335,
+    "changements": [
+      [
+        "duration",
+        0.0,
+        4.0
+      ],
+      [
+        "src_bytes",
+        0.0,
+        22.0
+      ],
+      [
+        "dst_bytes",
+        0.0,
+        22.0
+      ],
+      [
+        "count",
+        142.0,
+        55.0
+      ],
+      [
+        "srv_count",
+        14.0,
+        37.0
+      ],
+      [
+        "same_srv_rate",
+        0.1,
+        0.0
+      ],
+      [
+        "diff_srv_rate",
+        0.06,
+        0.0
+      ],
+      [
+        "srv_diff_host_rate",
+        0.0,
+        0.11
+      ],
+      [
+        "dst_host_count",
+        255.0,
+        110.0
+      ],
+      [
+        "dst_host_srv_count",
+        11.0,
+        4.0
+      ],
+      [
+        "dst_host_same_srv_rate",
+        0.04,
+        0.15
+      ],
+      [
+        "dst_host_diff_srv_rate",
+        0.06,
+        0.0
+      ],
+      [
+        "dst_host_srv_serror_rate",
+        1.0,
+        0.8
+      ],
+      [
+        "dst_host_rerror_rate",
+        0.0,
+        0.11
+      ],
+      [
+        "dst_host_srv_rerror_rate",
+        0.0,
+        0.11
+      ]
+    ]
+  },
+  "courbe_epsilon": {
+    "epsilon": [
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.3
+    ],
+    "Sans défense": [
+      0.143,
+      0.325,
+      0.935,
+      0.971,
+      1.0
+    ],
+    "Avec filtre des voisins": [
+      0.005,
+      0.008,
+      0.01,
+      0.014,
+      0.026
+    ],
+    "Avec modèle durci": [
+      0.05,
+      0.05,
+      0.042,
+      0.225,
+      0.97
+    ]
+  }
+}

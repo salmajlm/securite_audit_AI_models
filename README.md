@@ -1,95 +1,92 @@
-# IDS-Shield 🛡️ — Attaques par évasion et contre-mesures sur un IDS par Machine Learning
+# IDS-Shield — Tromper un détecteur d'intrusions, puis le protéger
 
-> Module **Sécurité des modèles d'IA : Attaques et Contre-mesures** — ENSA Kénitra
-> Audit de sécurité d'un système de détection d'intrusions (IDS) entraîné sur données tabulaires (NSL-KDD) :
-> on le **contourne** (pentest IA), puis on le **protège** (IPS devant le modèle).
+Module **Sécurité des modèles d'IA : Attaques et Contre-mesures** — ENSA Kénitra
 
-## Résultats clés (ε = 0,15, 1 000 attaques réelles du jeu de test)
+Un détecteur d'intrusions (Random Forest) reconnaît les attaques réseau à 99,9 %.
+Un pirate modifie légèrement son trafic et le fait passer pour normal dans 93,5 % des cas.
+Deux défenses simples ramènent la détection à 97-99 %, sans bloquer de trafic normal.
 
-| Scénario | Attaques détectées | Trafic légitime bloqué |
+![Interface IDS-Shield](docs/interface.png)
+
+## Le projet en 4 étapes
+
+| Étape | Fichier | Ce qu'on fait |
 |---|---|---|
-| Référence (données saines) | **100 %** | 0 % |
-| Sous attaque boîte noire, sans défense | **29,7 %** | 0 % |
-| Sous attaque + garde LOF / cohérence kNN | **99,6 %** | 2,1 % |
-| Attaque adaptative + Random Forest durci (entraînement adverse) | **97,1 %** | 0 % |
-| Attaque adaptative contre la défense complète | **99,3 %** | 2,1 % |
+| 1. Données | `src/donnees.py` | On charge NSL-KDD (125 973 connexions réseau), on enlève les doublons, on transforme tout en nombres entre 0 et 1 |
+| 2. Modèle | `src/modele.py` | On entraîne un Random Forest : il détecte 99,9 % des attaques (F1 = 0,999) |
+| 3. Attaque | `src/attaque.py` | Le pirate modifie son trafic au hasard, garde ce qui fait baisser la probabilité d'attaque, et recommence |
+| 4. Défenses | `src/defense.py` | Filtre des voisins + entraînement adverse |
 
-- Le Random Forest (F1 = 0,999 sur données saines) est contourné dans **70 %** des cas par un attaquant qui ne fait qu'**interroger le modèle**, en modifiant uniquement le volume et le rythme de son trafic.
-- Le **contrôle de cohérence kNN** bloque **98,6 %** des évasions sans aucun faux positif mesuré.
-- L'entraînement adverse fait tomber l'attaque adaptative de 70 % à **2,9 %** sans perte de performance sur données saines, mais seulement jusqu'au budget ε utilisé à l'entraînement (57 % de succès à ε = 0,30) : d'où une **défense en profondeur**.
+`main.py` enchaîne les 4 étapes et produit les résultats. `app.py` est l'interface de démonstration.
 
-Détails complets : [`results/RESULTATS.md`](results/RESULTATS.md) (généré automatiquement).
+## L'attaque
 
-![ASR vs epsilon](results/figures/01_asr_vs_epsilon.png)
+Le pirate est en **boîte noire** : il ne voit pas l'intérieur du modèle, il peut seulement lui envoyer une connexion et lire la probabilité d'attaque. Il a 300 essais.
 
-## Démarche
+Il respecte des règles pour que son trafic reste réaliste :
+- il ne modifie que **22 variables** qu'il contrôle vraiment (durée, octets, rythme de ses connexions), jamais le protocole, le service ni le contenu de l'attaque ;
+- chaque variable bouge d'au plus **ε = 0,15** (sur une échelle de 0 à 1) ;
+- les compteurs restent des nombres entiers et les taux sont arrondis au centième.
 
-| Phase | Ce qui est fait | Fichier |
+## Les défenses
+
+1. **Filtre des voisins.** Une attaque déguisée trompe le modèle, mais elle ressemble toujours à des attaques. Si le modèle dit « normal » alors que la majorité de ses 10 plus proches voisins dans les données d'entraînement sont des attaques, la connexion est bloquée.
+2. **Entraînement adverse.** On déguise 3 000 attaques, on les ajoute aux données avec le label « attaque », et on réentraîne le modèle.
+
+## Résultats (ε = 0,15, 1 000 attaques + 1 000 connexions normales)
+
+| Scénario | Attaques détectées | Normales bloquées à tort |
 |---|---|---|
-| 1. Baseline | NSL-KDD (125 973 connexions), dédoublonnage, `log1p` + MinMax + One-Hot **réversibles**, split stratifié 70/10/20, Random Forest + MLP | `src/data.py`, `src/models.py` |
-| 2. Offensif | Modèle de menace réaliste, FGSM et PGD (boîte blanche, gradients du MLP calculés à la main), attaque par **transfert** (MLP substitut → RF), **Random Search** boîte noire par requêtes | `src/attacks.py` |
-| 3. Défensif | Garde niveau 1 : LOF / Isolation Forest calibrés à 2 % de FPR ; garde niveau 2 : cohérence kNN ; entraînement adverse du RF | `src/defenses.py` |
-| 4. Évaluation | Accuracy, Precision, Recall, F1, matrices de confusion, ASR, normes L2/L∞, TPR/FPR des gardes, latence, courbes ASR(ε) | `src/evaluation.py`, `run_all.py` |
+| Sans attaque | 100 % | 0 % |
+| Attaque, sans défense | **6,5 %** | 0 % |
+| Attaque + filtre des voisins | **99,0 %** | 0 % |
+| Attaque + modèle durci (le pirate relance son attaque) | **95,8 %** | 0 % |
+| Attaque + les deux défenses (le pirate relance son attaque) | **96,9 %** | 0 % |
 
-### Modèle de menace
-- **Objectif** : faire classer une attaque comme trafic normal.
-- **Connaissance** : boîte blanche (gradients du MLP), boîte grise (substitut + transfert), boîte noire (probabilités du RF uniquement).
-- **Contraintes de réalisme** (risque n° 1 du cahier des charges) :
-  - seules **22 variables contrôlables** bougent (durée, octets, compteurs et taux liés au rythme des connexions) ; protocole, service, flag TCP, variables binaires et charge utile sont figés ;
-  - `src_bytes` et `duration` ne peuvent **qu'augmenter** (on ajoute du bourrage, on ne retire pas la charge utile) ;
-  - budget ‖δ‖∞ ≤ ε, puis **projection physique** : compteurs entiers et positifs, taux arrondis au centième dans [0, 1], bornes observées.
+- Le modèle durci tient jusqu'à ε = 0,15 (4 % d'attaques qui passent), mais cède quand le pirate peut modifier davantage (97 % à ε = 0,30).
+- Le filtre des voisins reste efficace même à ε = 0,30 (2,6 % d'attaques qui passent).
+- Coût du filtre : 762 ms pour 1 000 connexions, contre 56 ms pour le modèle seul.
 
-### Pourquoi le contrôle de cohérence kNN fonctionne
-Un exemple adverse franchit la frontière **du modèle** sans changer de voisinage **dans les données** : ses plus proches voisins d'entraînement restent des attaques. Quand le RF dit « normal » alors que ses voisins disent « attaque », l'entrée est bloquée.
+## Lancer le projet
 
-## Installation et exécution
-
-Python 3.10+ ; CPU uniquement.
+Python 3.10+, pas besoin de GPU.
 
 ```bash
 pip install -r requirements.txt
-
-python run_all.py --quick   # test rapide (~1,5 min)
-python run_all.py           # audit complet (~4 min) -> results/
-python demo.py              # démo de soutenance : contournement puis blocage (~30 s)
-jupyter notebook notebooks/audit_ids_shield.ipynb   # version pas à pas commentée
+python main.py           # refait tous les calculs (~3 min) -> results/
+streamlit run app.py     # interface de démonstration (premier chargement ~40 s)
 ```
-
-**Google Colab** : importer le zip, puis `!unzip -q ids-shield.zip && %cd ids-shield && pip install -r requirements.txt`, puis `!python run_all.py`.
-
-`demo.py --index 3` montre un autre échantillon ; `demo.py --eps 0.2` augmente le budget de l'attaquant.
 
 ## Structure
 
 ```
 ids-shield/
-├── data/                  KDDTrain+.txt, KDDTest+.txt (NSL-KDD)
+├── data/                KDDTrain+.txt (NSL-KDD)
 ├── src/
-│   ├── config.py          chemins, schéma, variables contrôlables, hyperparamètres
-│   ├── data.py            chargement, nettoyage, prétraitement réversible, projection réaliste
-│   ├── models.py          Random Forest, MLP, gradient d'entrée du MLP (rétropropagation numpy)
-│   ├── attacks.py         ThreatModel, FGSM, PGD, Random Search boîte noire, métriques ASR
-│   ├── defenses.py        AnomalyGuard (LOF/IF), ConsistencyGuard (kNN), DefendedIDS, entraînement adverse
-│   └── evaluation.py      métriques et figures
-├── notebooks/audit_ids_shield.ipynb   notebook exécuté, pas à pas
-├── results/               RESULTATS.md, metrics.json, exemple_evasion.csv, figures/
-├── run_all.py             pipeline complet
-├── demo.py                démonstration en direct
+│   ├── config.py        réglages : colonnes, 22 variables modifiables, ε
+│   ├── donnees.py       étape 1
+│   ├── modele.py        étape 2
+│   ├── attaque.py       étape 3
+│   └── defense.py       étape 4
+├── main.py              lance tout, écrit results/
+├── app.py               interface Streamlit
+├── results/             resultats.json + 3 figures
 └── requirements.txt
 ```
 
 ## Limites
-- Défense évaluée contre un attaquant **boîte noire** qui voit la décision finale (garde incluse). Un attaquant boîte blanche qui optimiserait aussi contre le LOF et le vote kNN n'est pas étudié.
-- Les contraintes réseau sont approximées : les taux de fenêtre temporelle sont perturbés indépendamment des compteurs, alors qu'ils sont liés en réalité.
-- NSL-KDD date de 2009 ; les résultats devraient être confirmés sur un jeu récent (CIC-IDS2017, UNSW-NB15).
-- Le contrôle kNN ajoute ≈ 0,4 ms par requête (recherche exacte) ; en production, un index approximatif (FAISS, HNSW) serait nécessaire.
 
-## Recommandations de sécurisation
-1. **Valider les entrées** avant le modèle : bornes physiques, types, cohérence entre variables.
-2. Placer une **garde de cohérence** (kNN) et un **détecteur d'anomalies** devant le classifieur.
-3. **Ne pas exposer les probabilités** : renvoyer une décision binaire et limiter le débit de requêtes, ce qui rend l'attaque boîte noire plus coûteuse.
-4. **Journaliser** les requêtes bloquées et les séries de requêtes proches d'un même client (signature d'une recherche adverse).
-5. **Réentraîner** régulièrement avec des exemples adverses et **surveiller la dérive** des distributions.
+- Le pirate ne connaît pas le fonctionnement interne du filtre. Un pirate qui le connaîtrait pourrait essayer de le contourner.
+- NSL-KDD date de 2009 : il faudrait confirmer sur des données plus récentes.
+- Le filtre compare chaque connexion à 100 000 autres : en production, il faudrait une recherche de voisins plus rapide.
+
+## Recommandations
+
+1. Vérifier les entrées avant le modèle (valeurs possibles, cohérence).
+2. Ne pas renvoyer la probabilité au client, seulement « autorisé / bloqué » : le pirate a alors beaucoup plus de mal.
+3. Limiter le nombre de requêtes par client et journaliser les connexions bloquées.
+4. Réentraîner régulièrement le modèle avec des attaques déguisées.
 
 ## Source des données
+
 NSL-KDD, Canadian Institute for Cybersecurity (University of New Brunswick) : https://www.unb.ca/cic/datasets/nsl.html
