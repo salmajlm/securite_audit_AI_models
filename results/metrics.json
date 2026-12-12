@@ -1,0 +1,305 @@
+{
+  "config": {
+    "epsilon": 0.15,
+    "n_attaques": 1000,
+    "n_normaux": 1000,
+    "requetes_boite_noire": 300,
+    "quick": false
+  },
+  "donnees": {
+    "n_total": 125973,
+    "n_train": 88180,
+    "n_val": 12598,
+    "n_test": 25195,
+    "n_features": 121,
+    "part_attaques": 0.4654171925730117,
+    "n_features_controlables": 22
+  },
+  "baseline": {
+    "random_forest": {
+      "accuracy": 0.999047430045644,
+      "precision": 0.9993172896398703,
+      "recall": 0.9986355108306327,
+      "f1": 0.9989762839105955,
+      "fpr": 0.0005939564926869107
+    },
+    "mlp": {
+      "accuracy": 0.9973407422107561,
+      "precision": 0.9975249637279167,
+      "recall": 0.9967593382227529,
+      "f1": 0.9971420040097257,
+      "fpr": 0.002153092285990051
+    }
+  },
+  "attaques": [
+    {
+      "attaque": "FGSM — boîte blanche sur MLP",
+      "n_detectees_avant": 997,
+      "n_contournements": 64,
+      "ASR": 0.0641925777331996,
+      "L2_moyen": 0.5373928764181544,
+      "Linf_moyen": 0.15795738705596224,
+      "n_features_modifiees": 13.6875
+    },
+    {
+      "attaque": "PGD — boîte blanche sur MLP",
+      "n_detectees_avant": 997,
+      "n_contournements": 79,
+      "ASR": 0.07923771313941826,
+      "L2_moyen": 0.5170239346429695,
+      "Linf_moyen": 0.15755777228634008,
+      "n_features_modifiees": 14.113924050632912
+    },
+    {
+      "attaque": "Transfert PGD (MLP substitut) -> RF",
+      "n_detectees_avant": 1000,
+      "n_contournements": 244,
+      "ASR": 0.244,
+      "L2_moyen": 0.5384609494949897,
+      "Linf_moyen": 0.15879202632034065,
+      "n_features_modifiees": 14.98360655737705
+    },
+    {
+      "attaque": "Random Search — boîte noire sur RF",
+      "n_detectees_avant": 1000,
+      "n_contournements": 703,
+      "ASR": 0.703,
+      "L2_moyen": 0.5552370168208197,
+      "Linf_moyen": 0.15780579645713086,
+      "n_features_modifiees": 15.229018492176387,
+      "requetes_moyennes": 141.476,
+      "duree_s": 11.165506362915039
+    }
+  ],
+  "top_importances_rf": {
+    "dst_bytes": 0.1367,
+    "src_bytes": 0.1332,
+    "flag=SF": 0.0715,
+    "diff_srv_rate": 0.0522,
+    "dst_host_srv_count": 0.0515,
+    "dst_host_same_srv_rate": 0.0418,
+    "same_srv_rate": 0.0413,
+    "dst_host_diff_srv_rate": 0.037,
+    "srv_serror_rate": 0.034,
+    "service=http": 0.0278
+  },
+  "exemple_evasion": {
+    "label_reel": "neptune",
+    "p_attaque_avant": 1.0,
+    "p_attaque_apres": 0.49333333333333335,
+    "modifications": [
+      {
+        "variable": "duration",
+        "avant": 0.0,
+        "apres": 4.0
+      },
+      {
+        "variable": "src_bytes",
+        "avant": 0.0,
+        "apres": 22.0
+      },
+      {
+        "variable": "dst_bytes",
+        "avant": 0.0,
+        "apres": 22.0
+      },
+      {
+        "variable": "count",
+        "avant": 142.0,
+        "apres": 55.0
+      },
+      {
+        "variable": "srv_count",
+        "avant": 14.0,
+        "apres": 5.0
+      },
+      {
+        "variable": "serror_rate",
+        "avant": 1.0,
+        "apres": 0.85
+      },
+      {
+        "variable": "srv_rerror_rate",
+        "avant": 0.0,
+        "apres": 0.15
+      },
+      {
+        "variable": "same_srv_rate",
+        "avant": 0.1,
+        "apres": 0.25
+      },
+      {
+        "variable": "diff_srv_rate",
+        "avant": 0.06,
+        "apres": 0.0
+      },
+      {
+        "variable": "srv_diff_host_rate",
+        "avant": 0.0,
+        "apres": 0.15
+      },
+      {
+        "variable": "dst_host_srv_count",
+        "avant": 11.0,
+        "apres": 27.0
+      },
+      {
+        "variable": "dst_host_same_srv_rate",
+        "avant": 0.04,
+        "apres": 0.19
+      },
+      {
+        "variable": "dst_host_diff_srv_rate",
+        "avant": 0.06,
+        "apres": 0.0
+      },
+      {
+        "variable": "dst_host_srv_diff_host_rate",
+        "avant": 0.0,
+        "apres": 0.15
+      },
+      {
+        "variable": "dst_host_serror_rate",
+        "avant": 1.0,
+        "apres": 0.85
+      },
+      {
+        "variable": "dst_host_srv_rerror_rate",
+        "avant": 0.0,
+        "apres": 0.15
+      }
+    ]
+  },
+  "gardes": {
+    "Isolation Forest": {
+      "TPR_sur_evasions": 0.2233285917496444,
+      "FPR_trafic_legitime": 0.011,
+      "latence_ms_pour_1000": 48.28402900000128
+    },
+    "LOF": {
+      "TPR_sur_evasions": 0.8264580369843528,
+      "FPR_trafic_legitime": 0.021,
+      "latence_ms_pour_1000": 208.61104699997668
+    },
+    "Cohérence kNN": {
+      "TPR_sur_evasions": 0.9857752489331437,
+      "FPR_trafic_legitime": 0.0,
+      "latence_ms_pour_1000": 402.56430800002363
+    },
+    "Garde combinée (LOF + kNN)": {
+      "TPR_sur_evasions": 0.9943100995732574,
+      "FPR_trafic_legitime": 0.021,
+      "latence_ms_pour_1000": 584.0621419999934
+    }
+  },
+  "latence_rf_seul_ms_pour_1000": 33.558266,
+  "entrainement_adverse": {
+    "n_exemples_adverses": 4000,
+    "duree_s": 12.20751404762268,
+    "clean": {
+      "accuracy": 0.9989283588013494,
+      "precision": 0.999061513522737,
+      "recall": 0.9986355108306327,
+      "f1": 0.9988484667548088,
+      "fpr": 0.0008166901774445021
+    },
+    "attaque_adaptative": {
+      "attaque": "Random Search adaptative sur RF durci",
+      "n_detectees_avant": 1000,
+      "n_contournements": 29,
+      "ASR": 0.029,
+      "L2_moyen": 0.43023811637204734,
+      "Linf_moyen": 0.1581525276016032,
+      "n_features_modifiees": 9.275862068965518
+    }
+  },
+  "scenarios": {
+    "1. Référence (données saines)": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "fpr": 0.0
+    },
+    "2. Sous attaque, sans défense": {
+      "accuracy": 0.6485,
+      "precision": 1.0,
+      "recall": 0.297,
+      "f1": 0.4579799537393986,
+      "fpr": 0.0
+    },
+    "3. Sous attaque + garde LOF/kNN": {
+      "accuracy": 0.9875,
+      "precision": 0.9793510324483776,
+      "recall": 0.996,
+      "f1": 0.9876053544868617,
+      "fpr": 0.021
+    },
+    "4. Attaque adaptative + RF durci": {
+      "accuracy": 0.9855,
+      "precision": 1.0,
+      "recall": 0.971,
+      "f1": 0.9852866565195332,
+      "fpr": 0.0
+    },
+    "5. Attaque adaptative + défense complète": {
+      "accuracy": 0.9823076923076923,
+      "precision": 0.9341692789968652,
+      "recall": 0.9933333333333333,
+      "f1": 0.962843295638126,
+      "fpr": 0.021,
+      "note": "300 attaques adaptatives"
+    }
+  },
+  "courbes_epsilon": {
+    "epsilon": [
+      0.02,
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.3
+    ],
+    "PGD boîte blanche (MLP)": [
+      0.0010030090270812437,
+      0.025075225677031094,
+      0.041123370110330994,
+      0.07923771313941826,
+      0.14744232698094284,
+      0.30090270812437314
+    ],
+    "Transfert MLP -> RF": [
+      0.029,
+      0.056,
+      0.14,
+      0.244,
+      0.936,
+      0.984
+    ],
+    "Boîte noire sur RF": [
+      0.047,
+      0.125,
+      0.326,
+      0.703,
+      0.988,
+      1.0
+    ],
+    "Boîte noire sur RF, après garde": [
+      0.001,
+      0.005,
+      0.005,
+      0.004,
+      0.009,
+      0.008
+    ],
+    "Boîte noire adaptative sur RF durci": [
+      0.03,
+      0.04,
+      0.038,
+      0.029,
+      0.124,
+      0.568
+    ]
+  },
+  "duree_totale_s": 238.68374276161194
+}
