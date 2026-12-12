@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDS-Shield</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">IDS-Shield</div>
+  <nav>
+    <a href="#demo">Démonstration</a>
+    <a href="#resultats">Résultats</a>
+  </nav>
+  <div class="status ok" id="status"><span class="dot"></span><span>Résultats calculés par notre modèle</span></div>
+</header>
+
+<main>
+  <section class="intro">
+    <h1>Un pirate peut-il passer&nbsp;?</h1>
+    <p>Un détecteur d'intrusions par Random Forest surveille le trafic. Un pirate déguise une vraie attaque
+       pour qu'elle passe pour du trafic normal. Deux barrières tentent de l'arrêter.</p>
+  </section>
+
+  <!-- ===================== Schéma du réseau ===================== -->
+  <section class="network" id="demo" aria-label="Schéma du réseau">
+    <svg id="topo" viewBox="0 0 1100 300" role="img" aria-label="Le trajet de la connexion, du pirate au serveur">
+      <defs>
+        <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="1.2"/>
+        </pattern>
+      </defs>
+
+      <!-- câble -->
+      <line class="wire" x1="150" y1="150" x2="935" y2="150"/>
+      <line class="wire-live" id="wire-live" x1="150" y1="150" x2="150" y2="150"/>
+
+      <!-- pirate -->
+      <g class="node" transform="translate(90,150)">
+        <circle r="46" class="node-ring"/>
+        <g class="ico" transform="translate(-18,-22)">
+          <circle cx="18" cy="12" r="9"/>
+          <path d="M2 42c0-10 7-17 16-17s16 7 16 17"/>
+          <path d="M6 12h24" class="mask"/>
+        </g>
+        <text y="76" class="node-name">Pirate</text>
+        <text y="94" class="node-sub">Internet</text>
+      </g>
+
+      <!-- barrière 1 : Random Forest -->
+      <g class="gate" id="gate-rf" transform="translate(420,150)" tabindex="0" role="button" aria-pressed="false"
+         aria-label="Barrière Random Forest : cliquer pour passer au modèle durci">
+        <rect x="-70" y="-62" width="140" height="124" rx="10" class="gate-box"/>
+        <text y="-34" class="gate-kicker">Barrière 1</text>
+        <text y="-12" class="gate-name">Random Forest</text>
+        <g class="switch" transform="translate(-30,8)">
+          <rect width="60" height="24" rx="12" class="sw-track"/>
+          <circle cx="12" cy="12" r="9" class="sw-knob"/>
+        </g>
+        <text y="52" class="gate-state" id="rf-state">modèle standard</text>
+        <text y="88" class="readout" id="rf-read">P(attaque) —</text>
+      </g>
+
+      <!-- barrière 2 : filtre des voisins -->
+      <g class="gate off" id="gate-filtre" transform="translate(700,150)" tabindex="0" role="button" aria-pressed="false"
+         aria-label="Barrière filtre des voisins : cliquer pour l'activer">
+        <rect x="-70" y="-62" width="140" height="124" rx="10" class="gate-box"/>
+        <text y="-34" class="gate-kicker">Barrière 2</text>
+        <text y="-12" class="gate-name">Filtre des voisins</text>
+        <g class="switch" transform="translate(-30,8)">
+          <rect width="60" height="24" rx="12" class="sw-track"/>
+          <circle cx="12" cy="12" r="9" class="sw-knob"/>
+        </g>
+        <text y="52" class="gate-state" id="filtre-state">désactivé</text>
+        <text y="88" class="readout" id="filtre-read">voisins attaques —</text>
+      </g>
+
+      <!-- serveur -->
+      <g class="node server" id="server" transform="translate(1000,150)">
+        <rect x="-44" y="-48" width="88" height="96" rx="10" class="node-ring"/>
+        <rect x="-28" y="-32" width="56" height="16" rx="3" class="rack"/>
+        <rect x="-28" y="-8" width="56" height="16" rx="3" class="rack"/>
+        <rect x="-28" y="16" width="56" height="16" rx="3" class="rack"/>
+        <text y="76" class="node-name">Serveur</text>
+        <text y="94" class="node-sub" id="server-sub">protégé</text>
+      </g>
+
+      <!-- le paquet -->
+      <g id="packet" transform="translate(150,150)" opacity="0">
+        <rect x="-66" y="-17" width="132" height="34" rx="17" class="pkt"/>
+        <text y="5" class="pkt-text" id="pkt-text">—</text>
+      </g>
+    </svg>
+
+    <div class="verdict" id="verdict" data-issue="attente">
+      <div class="v-word" id="v-word">En attente</div>
+      <p class="v-why" id="v-why">Choisissez une attaque réelle pour l'envoyer vers le serveur.</p>
+    </div>
+  </section>
+
+  <!-- ===================== Commandes ===================== -->
+  <section class="controls">
+    <div class="step">
+      <div class="num">1</div>
+      <div class="body">
+        <h2>Choisir une attaque réelle</h2>
+        <p>Une connexion malveillante du jeu de test, que le modèle détecte.</p>
+        <label for="type">Type d'attaque</label>
+        <select id="type" disabled></select>
+        <button id="btn-envoyer" class="btn" disabled>Envoyer la connexion</button>
+        <div class="conn" id="conn"></div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">2</div>
+      <div class="body">
+        <h2>Lancer le pirate</h2>
+        <p>Il interroge le système et modifie 22 variables de son trafic, sans toucher au protocole ni au contenu.
+           Il attaque les barrières actives.</p>
+        <dl class="regles">
+          <div><dt>Modification maximale ε</dt><dd>0,15</dd></div>
+          <div><dt>Requêtes autorisées</dt><dd>300</dd></div>
+          <div><dt>Variables modifiables</dt><dd>22 sur 41</dd></div>
+        </dl>
+        <button id="btn-pirate" class="btn btn-red" disabled>Lancer le pirate</button>
+      </div>
+    </div>
+
+    <div class="step wide">
+      <div class="num">3</div>
+      <div class="body">
+        <h2>Suivre l'attaque</h2>
+        <p>La meilleure probabilité d'attaque obtenue par le pirate, requête après requête.</p>
+        <div class="chart-head">
+          <span>Requêtes <b id="cnt">0</b></span>
+          <span>P(attaque) <b id="cnt-p">—</b></span>
+        </div>
+        <svg id="chart" viewBox="0 0 520 200" role="img" aria-label="Probabilité d'attaque selon les requêtes">
+          <rect x="40" y="10" width="470" height="160" class="ch-zone-a"/>
+          <rect x="40" y="90" width="470" height="80" class="ch-zone-n"/>
+          <line x1="40" x2="510" y1="90" y2="90" class="ch-thr"/>
+          <text x="36" y="14" class="ch-ax" text-anchor="end">1</text>
+          <text x="36" y="94" class="ch-ax" text-anchor="end">0,5</text>
+          <text x="36" y="174" class="ch-ax" text-anchor="end">0</text>
+          <text x="46" y="84" class="ch-lab">seuil 0,5 : au-dessus = attaque</text>
+          <path id="ch-line" class="ch-line" d=""/>
+          <circle id="ch-dot" r="5" class="ch-dot" cx="40" cy="10" opacity="0"/>
+          <text x="40" y="192" class="ch-ax" id="ch-x0">0</text>
+          <text x="510" y="192" class="ch-ax" text-anchor="end" id="ch-x1">requêtes</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="changes" id="changes" hidden>
+    <h2>Ce que le pirate a modifié</h2>
+    <table>
+      <thead><tr><th>Variable</th><th class="r">Avant</th><th class="r">Après</th></tr></thead>
+      <tbody id="changes-body"></tbody>
+    </table>
+    <p class="note" id="changes-note"></p>
+  </section>
+
+  <!-- ===================== Résultats ===================== -->
+  <section class="results" id="resultats">
+    <h2>Résultats de l'audit</h2>
+    <p class="lead" id="res-lead">1 000 attaques et 1 000 connexions normales du jeu de test.</p>
+    <div class="scen" id="scen"></div>
+    <p class="note" id="res-note"></p>
+    <div class="figs">
+      <figure><img src="../results/1_scenarios.png" alt="Détection selon les scénarios"><figcaption>Détection selon les scénarios</figcaption></figure>
+      <figure><img src="../results/3_succes_selon_epsilon.png" alt="Succès du pirate selon ε"><figcaption>Succès du pirate selon ε</figcaption></figure>
+      <figure class="full"><img src="../results/2_matrices_confusion.png" alt="Matrices de confusion"><figcaption>Matrices de confusion</figcaption></figure>
+    </div>
+  </section>
+</main>
+
+<script src="donnees_demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

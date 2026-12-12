@@ -17,7 +17,7 @@ Deux défenses simples ramènent la détection à 97-99 %, sans bloquer de trafi
 | 3. Attaque | `src/attaque.py` | Le pirate modifie son trafic au hasard, garde ce qui fait baisser la probabilité d'attaque, et recommence |
 | 4. Défenses | `src/defense.py` | Filtre des voisins + entraînement adverse |
 
-`main.py` enchaîne les 4 étapes et produit les résultats. `app.py` est l'interface de démonstration.
+`main.py` enchaîne les 4 étapes et produit les résultats. L'interface de démonstration est la page `web/index.html`.
 
 ## L'attaque
 
@@ -49,13 +49,27 @@ Il respecte des règles pour que son trafic reste réaliste :
 
 ## Lancer le projet
 
-Python 3.10+, pas besoin de GPU.
+**L'interface** : double-cliquer sur `web/index.html`. Elle s'ouvre dans le navigateur, sans rien installer.
 
+**Les calculs** (Python 3.10+, pas besoin de GPU) :
 ```bash
 pip install -r requirements.txt
 python main.py           # refait tous les calculs (~3 min) -> results/
-streamlit run app.py     # interface de démonstration (premier chargement ~40 s)
+python export_demo.py    # recalcule les données de la démo (~4 min) -> web/donnees_demo.js
 ```
+
+## L'interface
+
+Un schéma du réseau : **Pirate → Barrière 1 (Random Forest) → Barrière 2 (filtre des voisins) → Serveur**.
+La connexion est un paquet qui circule sur le câble et s'arrête devant la barrière qui la bloque.
+
+1. **Envoyer la connexion** : une vraie attaque du jeu de test, arrêtée par le Random Forest (rouge).
+2. **Lancer le pirate** : la courbe montre la probabilité d'attaque qui baisse requête après requête ; le paquet déguisé atteint le serveur (ambre).
+3. **Cliquer sur une barrière** pour l'activer : filtre des voisins (paquet arrêté, sarcelle), modèle durci. Relancer le pirate montre qu'il ne passe plus.
+
+La page est en HTML, CSS et JavaScript. Elle rejoue des résultats calculés à l'avance par le vrai modèle
+(`export_demo.py`) : 24 vraies attaques du jeu de test (6 types × 4), avec l'attaque du pirate contre chaque
+combinaison de défenses. ε est fixé à 0,15 et le pirate a 300 requêtes.
 
 ## Structure
 
@@ -69,7 +83,8 @@ ids-shield/
 │   ├── attaque.py       étape 3
 │   └── defense.py       étape 4
 ├── main.py              lance tout, écrit results/
-├── app.py               interface Streamlit
+├── export_demo.py       calcule les données de la démo
+├── web/                 l'interface : index.html, style.css, app.js, donnees_demo.js
 ├── results/             resultats.json + 3 figures
 └── requirements.txt
 ```
